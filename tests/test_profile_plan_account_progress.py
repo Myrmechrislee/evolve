@@ -1,3 +1,4 @@
+import hashlib
 import json
 import re
 from copy import deepcopy
@@ -209,6 +210,28 @@ def test_backup_import_remaps_drafts_and_coach_references(client, db, make_user,
     assert imported_chat["latest_draft_id"] == imported_ai["_id"]
     assert imported_workout_draft["occurrence"] == f"{imported_plan['_id']}|session-a|1"
     assert db.training_translations.count_documents({"user_id": target["sub"]}) == 1
+
+
+def test_backup_import_remaps_generated_translation_cache_ids(client, db, make_user, sign_in):
+    source = make_user()
+    text = "Custom strength session"
+    old_id = hashlib.sha256((source["sub"] + "\0zh-Hans\0" + text).encode()).hexdigest()
+    db.training_translations.insert_one({
+        "_id": old_id, "user_id": source["sub"], "locale": "zh-Hans",
+        "source": text, "text": "自定义力量训练",
+    })
+    sign_in(source)
+    backup = client.get("/account/export").data
+    target = make_user(sub="auth0|target", onboarded=False)
+    sign_in(target)
+    response = client.post("/account/import", data={"backup": (BytesIO(backup), "backup.json")},
+                           content_type="multipart/form-data")
+    assert response.status_code == 302
+    expected_id = hashlib.sha256((target["sub"] + "\0zh-Hans\0" + text).encode()).hexdigest()
+    imported = db.training_translations.find_one({"user_id": target["sub"]})
+    assert imported["_id"] == expected_id
+    assert imported["text"] == "自定义力量训练"
+    assert db.training_translations.find_one({"_id": old_id})["user_id"] == source["sub"]
 
 
 def test_large_backup_import_passes_csrf_form_limit(app, client, db, make_user, sign_in):

@@ -4,7 +4,7 @@
 {% block scripts %}<link rel="stylesheet" href="{{ url_for('static', filename='profile.css') }}">{% endblock %}
 {% block content %}
 <div class="page-heading"><div><span class="eyebrow">{{ tr('LET’S START WITH YOU' if onboarding else 'BUILT AROUND YOU') }}</span><h1>{{ tr('Your goals. Your starting point.' if onboarding else 'Your training profile.') }}</h1><p>{{ tr('A few details help shape a routine that fits your life.') }}</p>{% if onboarding %}<p><a class="text-link" href="{{ url_for('account.index') }}">{{ tr('Import an existing account backup') }} {{ icon('arrow') }}</a></p>{% endif %}</div></div>
-<form class="profile-layout" method="post">{{ csrf_field() }}<div>
+<form class="profile-layout" method="post" data-offline-sync="profile">{{ csrf_field() }}<div>
 {% if error %}<div class="flash error" role="alert">{{ tr(error) }}</div>{% endif %}
 <section class="card form-card"><div class="card-heading"><h2>01 <span>{{ tr('Your starting point') }}</span></h2><span class="badge neutral">{{ tr('METRIC') }}</span></div><div class="form-grid">
 <label>{{ tr('Birthdate') }}<input type="date" name="birthdate" value="{{ values.get('birthdate','') }}" min="1900-01-01" max="{{ today.isoformat() }}" required autocomplete="bday"></label>

@@ -100,7 +100,7 @@ def test_initialization_tool_discovery_and_notifications(mcp, client, version):
                                       "clientInfo": {"name": "test", "version": "1"}}, bearer=False)
     assert response.json["result"]["protocolVersion"] == (version if version != "2099-01-01" else "2025-11-25")
     tools = mcp.rpc("tools/list", bearer=False).json["result"]["tools"]
-    assert len(tools) == 11 and {tool["name"] for tool in tools} == set(TOOLS)
+    assert len(tools) == 12 and {tool["name"] for tool in tools} == set(TOOLS)
     for tool in tools:
         assert tool["securitySchemes"] == tool["_meta"]["securitySchemes"]
         assert tool["securitySchemes"][0]["scopes"] == [TOOLS[tool["name"]]["scope"]]
@@ -110,6 +110,10 @@ def test_initialization_tool_discovery_and_notifications(mcp, client, version):
             assert tool["securitySchemes"][0]["scopes"] == ["profile:read"]
             assert tool["annotations"] == {"readOnlyHint": True, "destructiveHint": False,
                                            "idempotentHint": True, "openWorldHint": False}
+        if tool["name"] == "get_connected_account":
+            assert tool["_meta"]["openai/profile"] is True
+            assert tool["outputSchema"]["required"] == ["id"]
+            assert tool["annotations"]["readOnlyHint"] is True
     response = client.post("/mcp", json={"jsonrpc": "2.0", "method": "notifications/initialized"})
     assert response.status_code == 202 and response.data == b""
     assert mcp.rpc("ping", bearer=False).json["result"] == {}
@@ -302,6 +306,20 @@ def test_workout_profile_uses_bearer_identity_and_reloads_preferences(mcp, db, m
     assert profile["equipment"] == [] and profile["bodyweight_only"] is True
     assert profile["other_specifications"] == "Train at home"
     assert db.users.find_one({"sub": other["sub"]}) == other_before
+
+
+def test_connected_account_tracks_selected_bearer_without_cross_account_access(mcp, db, make_user, sign_in):
+    other = make_user("auth0|other")
+    sign_in(other)
+    first = success(mcp.call("get_connected_account"))
+    second = success(mcp.call("get_connected_account", bearer=mcp.token({"sub": other["sub"]})))
+    assert first == {"id": str(mcp.user["_id"]), "name": mcp.user["name"], "email": mcp.user["email"]}
+    assert second == {"id": str(other["_id"]), "name": other["name"], "email": other["email"]}
+    db.users.update_one({"sub": other["sub"]}, {"$set": {"name": "Renamed"}})
+    assert success(mcp.call("get_connected_account", bearer=mcp.token({"sub": other["sub"]}))) == {
+        **second, "name": "Renamed",
+    }
+    assert mcp.call("get_connected_account", {"user_id": mcp.user["sub"]}).json["error"]["code"] == -32602
 
 
 @pytest.mark.parametrize("scope", ["", "workouts:read plans:read", "profile", ["profile:read"]])

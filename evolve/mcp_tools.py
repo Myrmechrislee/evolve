@@ -31,6 +31,17 @@ PAGINATION = {
     "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 20},
     "offset": {"type": "integer", "minimum": 0, "maximum": 100000, "default": 0},
 }
+ACCOUNT_PROFILE_SCHEMA = {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+        "id": {"type": "string", "minLength": 1, "pattern": r"\S"},
+        "name": {"type": "string"},
+        "email": {"type": "string"},
+    },
+    "required": ["id"],
+    "additionalProperties": False,
+}
 
 
 def schema(properties, required=(), **extra):
@@ -69,7 +80,8 @@ WORKOUT_OUTPUT_FIELDS = (
 )
 
 
-def tool(name, scope, description, input_schema, *, read_only=False, destructive=False, idempotent=False):
+def tool(name, scope, description, input_schema, *, read_only=False, destructive=False, idempotent=False,
+         account_profile=False):
     def register(function):
         security = [{"type": "oauth2", "scopes": [scope]}]
         TOOLS[name] = {
@@ -81,6 +93,9 @@ def tool(name, scope, description, input_schema, *, read_only=False, destructive
                 "securitySchemes": security, "_meta": {"securitySchemes": security},
             },
         }
+        if account_profile:
+            TOOLS[name]["definition"]["outputSchema"] = ACCOUNT_PROFILE_SCHEMA
+            TOOLS[name]["definition"]["_meta"]["openai/profile"] = True
         return function
     return register
 
@@ -161,6 +176,17 @@ def get_workout_profile(arguments):
         **{key: profile[key] for key in PROFILE_FIELDS if key in profile},
         **training_preferences(profile), "age": age,
     })}
+
+
+@tool("get_connected_account", "profile:read", "Identify the EVOLVE account connected through this request's Auth0 credentials. Use this to confirm which account is selected before reading or changing training data.",
+      schema({}), read_only=True, account_profile=True)
+def get_connected_account(arguments):
+    user = g.user
+    account = {"id": str(user["_id"])}
+    for field in ("name", "email"):
+        if isinstance(user.get(field), str) and user[field]:
+            account[field] = user[field]
+    return account
 
 
 @tool("list_workout_plans", "plans:read", "List your workout plans, IDs and current versions. Use get_workout_plan for sessions and exercises.",

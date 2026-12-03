@@ -151,6 +151,10 @@
     dirty = false;
     clearTimeout(timer);
   });
+  form.addEventListener("offline-save-failed", () => {
+    submitting = false;
+    changed();
+  });
   window.addEventListener("online", () => { if (dirty) save(); });
   window.addEventListener("pagehide", () => { if (dirty) save(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden && dirty) save(); });

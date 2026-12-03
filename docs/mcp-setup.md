@@ -154,7 +154,7 @@ curl --fail-with-body \
   https://evolve.anle.pro/mcp
 ```
 
-Expected: metadata containing the exact resource URL and Auth0 issuer, a successful initialization response advertising tools, and eleven tool definitions. These operations intentionally need no bearer token and reveal no workout or account data.
+Expected: metadata containing the exact resource URL and Auth0 issuer, a successful initialization response advertising tools, and twelve tool definitions. These operations intentionally need no bearer token and reveal no workout or account data.
 
 A browser GET to /mcp returns **405** by design: use POST. Opening the metadata URL in a browser should return **200** JSON.
 
@@ -203,16 +203,18 @@ openid offline_access profile:read workouts:read workouts:write workouts:delete 
 1. Open **Settings → Apps → Advanced settings → Developer mode**, if your account exposes this switch.
 2. Choose **Create app** in Apps settings. Some workspace layouts use **Workspace settings → Apps → Create**.
 3. Enter the same name, endpoint, OAuth credentials, callback, and scopes described above.
-4. Choose **Scan Tools**, finish the Auth0 login, review the eleven tools, and choose **Create**.
+4. Choose **Scan Tools**, finish the Auth0 login, review the twelve tools, and choose **Create**.
 5. Enable EVOLVE in a new conversation through the tools/apps picker or @ mention.
 
 Availability and publishing permissions depend on the account/workspace. If custom MCP creation is absent, the workspace owner may need to enable it or create the connection. These interface variations are documented in [OpenAI's custom MCP help page](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt). This integration is a custom MCP server; a Custom GPT's Actions/OpenAPI screen is a different integration and cannot import /mcp.
 
 ## 7. Verify the workflow in ChatGPT
 
+To connect another EVOLVE user, open **Settings → Plugins → EVOLVE → Connected accounts → Connect another account** when that option is available, then authorize the other Auth0 login. Ask ChatGPT to use the intended connected EVOLVE account; `get_connected_account` returns its stable, opaque account ID, name, and contact email so the connections can be distinguished. Each call still uses only the selected connection's Auth0 access token. If the provider silently chooses the previous Auth0 login, sign out of EVOLVE in the same browser and retry the connection. Signing out clears offline data on that device, so allow pending saves to sync first. See [OpenAI's multiple-account guidance](https://developers.openai.com/plugins/build/auth#support-multiple-accounts).
+
 Use a disposable test plan/workout when testing writes:
 
-1. Ask: **“Using EVOLVE, read my training profile and workout preferences, then list my workout plans and recent workouts.”** Confirm your saved goals, equipment, bodyweight preference, schedule, and only your account's existing records appear.
+1. Ask: **“Using EVOLVE, identify the connected account, read its training profile and workout preferences, then list its workout plans and recent workouts.”** Confirm the account label, saved goals, equipment, bodyweight preference, schedule, and only that account's existing records appear.
 2. Ask: **“Create a four-week plan starting December 7, 2026, with a Monday full-body session: goblet squat, 3 sets of 10, 90 seconds rest; dumbbell row, 3 sets of 10, 60 seconds rest.”**
 3. Ask: **“Change that plan's name to December strength.”** The tool should read/use the latest version.
 4. Ask: **“Log a freestyle workout on November 24, 2026: 40 minutes, effort 7/10, three sets of 10 goblet squats at 20 kg.”**
@@ -226,6 +228,7 @@ Replace these example dates when testing after they cease to fit your intended s
 
 | Tool | Required API permission | Behavior |
 | --- | --- | --- |
+| get_connected_account | profile:read | Identify the selected connected account for account switching; stable opaque ID and display name/email |
 | get_workout_profile | profile:read | Read-only training profile and normalized workout preferences; age replaces birthdate |
 | list_workouts | workouts:read | Paginated summaries; optional inclusive date range and plan ID |
 | get_workout | workouts:read | Full workout/exercise snapshot and version |

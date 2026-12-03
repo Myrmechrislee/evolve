@@ -4,7 +4,22 @@
   const { tr } = window.evolveI18n;
   const form = document.querySelector("[data-plan-editor]");
   if (!form) return;
-  const initial = JSON.parse(document.querySelector("#plan-data").textContent);
+  let initial = JSON.parse(document.querySelector("#plan-data").textContent);
+  try {
+    const review = JSON.parse(sessionStorage.getItem("evolve:offline-review"));
+    if (review?.kind === "plan" && review.owner === document.body.dataset.offlineOwner
+        && new URL(review.url, location.origin).pathname + new URL(review.url, location.origin).search
+          === location.pathname + location.search) {
+      const values = new URLSearchParams(review.fields);
+      initial = JSON.parse(values.get("plan_payload"));
+      for (const [input, value] of Object.entries({
+        plan_name: initial.name, plan_goal: initial.goal, plan_weeks: initial.weeks,
+        start_date: values.get("start_date"), request_id: values.get("request_id"),
+      })) {
+        if (form.elements.namedItem(input) && value !== null) form.elements.namedItem(input).value = value;
+      }
+    }
+  } catch { /* Keep the server's current plan when a saved review is invalid. */ }
   const list = document.querySelector("#session-list");
   const errorBox = document.querySelector("#editor-error");
   const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];

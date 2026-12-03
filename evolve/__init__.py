@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 
 from authlib.integrations.flask_client import OAuth
 from dotenv import load_dotenv
-from flask import Flask, g, jsonify, render_template, request
+from flask import Flask, g, jsonify, render_template, request, send_from_directory
 from flask_wtf.csrf import CSRFError, CSRFProtect
 from pymongo import MongoClient
 from pymongo.errors import PyMongoError
@@ -141,6 +141,8 @@ def create_app(config=None, *, mongo_client=None):
 
     @app.after_request
     def headers(response):
+        if g.get("user") and response.status_code == 200 and response.mimetype == "text/html":
+            response.headers["X-Evolve-Offline-Owner"] = str(g.user["_id"])
         if request.endpoint != "static":
             response.headers["Content-Language"] = i18n.get_locale()
             response.vary.add("Cookie")
@@ -165,6 +167,13 @@ def create_app(config=None, *, mongo_client=None):
             response.headers["Cache-Control"] = "private, no-cache"
         if app.config["SESSION_COOKIE_SECURE"]:
             response.headers["Strict-Transport-Security"] = "max-age=31536000"
+        return response
+
+    @app.get("/service-worker.js")
+    def service_worker():
+        response = send_from_directory(app.static_folder, "service-worker.js")
+        response.headers["Cache-Control"] = "no-cache"
+        response.headers["Service-Worker-Allowed"] = "/"
         return response
 
     def error_response(status, message):

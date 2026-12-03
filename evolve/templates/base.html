@@ -11,6 +11,7 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{% block title %}{{ tr('Your next stronger self') }}{% endblock %} {{ tr('· EVOLVE') }}</title>
   <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   {% if current_user %}<link rel="stylesheet" href="{{ url_for('static', filename='exercise-hints.css') }}">{% endif %}
   <script type="application/json" id="i18n-data">{{ translations|tojson }}</script>
@@ -21,9 +22,10 @@
   {% if current_user %}<script src="{{ url_for('static', filename='exercise-autocomplete.js') }}" defer></script>{% endif %}
   {% if current_user %}<script src="{{ url_for('static', filename='exercise-alternatives.js') }}" defer></script>{% endif %}
   {% block scripts %}{% endblock %}
+  {% if current_user %}<script src="{{ url_for('static', filename='offline-store.js') }}" defer></script><script src="{{ url_for('static', filename='offline.js') }}" defer></script>{% endif %}
   <link rel="stylesheet" href="{{ url_for('static', filename='mobile.css') }}">
 </head>
-<body class="{% if current_user and not public_page %}app-layout{% else %}public-layout{% endif %}">
+<body class="{% if current_user and not public_page %}app-layout{% else %}public-layout{% endif %}" {% if current_user %}data-offline-owner="{{ current_user._id }}"{% endif %}>
 <a class="skip-link" href="#main">{{ tr('Skip to content') }}</a>
 {% if current_user and not public_page %}
 <aside class="sidebar" id="sidebar">

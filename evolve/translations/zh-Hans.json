@@ -1031,5 +1031,19 @@
   "Timed load by week for {v0}": "{v0} 的每周计时负荷",
   "Log an exercise to see its load progress.": "记录动作后即可查看负荷进展。",
   "Choose all that apply. Your plans can reflect more than one goal.": "选择所有适用的目标。训练计划可以兼顾多个目标。",
-  "Import requires an account with no training data. Download a backup of this account before importing. Maximum file size: 50 MB.": "导入需要当前账户没有训练数据。导入前请先备份当前账户。文件最大 50 MB。"
+  "Import requires an account with no training data. Download a backup of this account before importing. Maximum file size: 50 MB.": "导入需要当前账户没有训练数据。导入前请先备份当前账户。文件最大 50 MB。",
+  "An offline save needs review.": "有一项离线保存需要检查。",
+  "Review saved changes": "检查已保存的更改",
+  "Discard saved change": "丢弃已保存的更改",
+  "Discard this unsynced change?": "丢弃这项尚未同步的更改？",
+  "{count} save(s) waiting to sync.": "{count} 项更改等待同步。",
+  "Sync now": "立即同步",
+  "Offline · showing saved pages": "离线 · 正在显示已保存的页面",
+  "Review these saved changes, then submit again.": "检查这些已保存的更改，然后重新提交。",
+  "Saved on this device. Your change will sync when connected.": "更改已保存在此设备。联网后将自动同步。",
+  "Check this form and submit it again.": "请检查表单并重新提交。",
+  "Device storage is unavailable. Keep this page open and try again.": "设备存储不可用。请保持此页面打开并重试。",
+  "Connect to the internet before signing out.": "请先连接网络再退出登录。",
+  "Signing out will remove unsynced changes on this device. Continue?": "退出登录将移除此设备上尚未同步的更改。继续吗？",
+  "Could not sign out. Reconnect and try again.": "无法退出登录。请联网后重试。"
 }

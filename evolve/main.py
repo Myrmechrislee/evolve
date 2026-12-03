@@ -1,6 +1,7 @@
 from datetime import timedelta
 
-from flask import Blueprint, flash, g, redirect, render_template, request, url_for
+from flask import Blueprint, flash, g, jsonify, redirect, render_template, request, url_for
+from flask_wtf.csrf import generate_csrf
 
 from .db import get_db
 from .muscles import muscle_stats
@@ -19,6 +20,13 @@ from .validation import (
 )
 
 bp = Blueprint("main", __name__)
+
+
+@bp.get("/api/offline/session")
+@login_required
+def offline_session():
+    """A fresh CSRF token and account binding for queued browser saves."""
+    return jsonify(owner=str(g.user["_id"]), csrf_token=generate_csrf())
 
 
 @bp.get("/")

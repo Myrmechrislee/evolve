@@ -1,6 +1,8 @@
 import json
+from uuid import UUID, uuid4
 
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
+from pymongo.errors import DuplicateKeyError
 
 from .db import get_db
 from .i18n import tr
@@ -28,15 +30,27 @@ def editor(existing=None):
               "weeks": 4, "sessions": []}
     )
     start_date = existing["start_date"] if existing else user_today().isoformat()
+    request_id = request.form.get("request_id") if request.method == "POST" else str(uuid4())
     error = None
     if request.method == "POST":
         start_date = request.form.get("start_date", "")
         try:
+            if not existing and request_id:
+                request_id = str(UUID(request_id))
+                duplicate = get_db().plans.find_one({"user_id": g.user["sub"], "mcp_request_id": request_id})
+                if duplicate:
+                    return redirect(url_for("plans.detail", plan_id=duplicate["_id"]))
             payload = json.loads(request.form.get("plan_payload", ""))
             if isinstance(payload, dict):
                 initial = payload
             version = int(request.form.get("version", "0"))
-            saved = save_plan(payload, start_date, existing=existing, expected_version=version)
+            saved = save_plan(payload, start_date, existing=existing, expected_version=version,
+                              request_id=request_id if not existing else None)
+        except DuplicateKeyError:
+            duplicate = get_db().plans.find_one({"user_id": g.user["sub"], "mcp_request_id": request_id})
+            if not duplicate:
+                raise
+            return redirect(url_for("plans.detail", plan_id=duplicate["_id"]))
         except (json.JSONDecodeError, ValueError, TypeError) as exc:
             error = (
                 str(exc)
@@ -47,7 +61,8 @@ def editor(existing=None):
             flash("Your plan has been saved.", "success")
             return redirect(url_for("plans.detail", plan_id=saved["_id"]))
     return render_template(
-        "plan_editor.html", plan=existing, initial=initial, start_date=start_date, error=error, active="plans"
+        "plan_editor.html", plan=existing, initial=initial, start_date=start_date, error=error,
+        request_id=request_id, active="plans"
     ), 422 if error else 200
 
 

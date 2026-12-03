@@ -1,5 +1,6 @@
 """Self-service account backup, migration, and deletion."""
 
+import hashlib
 import math
 import re
 from copy import deepcopy
@@ -87,8 +88,11 @@ def read_backup(raw):
            for name in EXPORT_COLLECTIONS):
         raise ValidationError("The backup contains too many records.")
     for name in EXPORT_COLLECTIONS:
-        if any(not isinstance(doc, dict) or not isinstance(doc.get("_id"), ObjectId)
-               for doc in collections[name]):
+        if any(not isinstance(doc, dict) or not (
+            isinstance(doc.get("_id"), ObjectId)
+            or name == "training_translations" and isinstance(doc.get("_id"), str)
+            and re.fullmatch(r"[0-9a-f]{64}", doc["_id"])
+        ) for doc in collections[name]):
             raise ValidationError(f"The backup contains invalid {name} records.")
         ids = [doc["_id"] for doc in collections[name]]
         if len(ids) != len(set(ids)):
@@ -139,6 +143,10 @@ def read_backup(raw):
     for translation in collections["training_translations"]:
         if any(not isinstance(translation.get(field), str) for field in ("locale", "source", "text")):
             raise ValidationError("The backup contains an invalid translation.")
+    generated = [(row["locale"], row["source"]) for row in collections["training_translations"]
+                 if isinstance(row["_id"], str)]
+    if len(generated) != len(set(generated)):
+        raise ValidationError("The backup contains duplicate translations.")
     for conversation in collections["conversations"]:
         if (not isinstance(conversation.get("plan_key"), str)
                 or not isinstance(conversation.get("messages", []), list)
@@ -192,6 +200,12 @@ def prepare_import(bundle, owner):
                 for field in ("base_plan_id", "applied_plan_id"):
                     if isinstance(doc.get(field), ObjectId) and doc[field] in plan_ids:
                         doc[field] = plan_ids[doc[field]]
+            elif name == "training_translations" and isinstance(old_id, str):
+                # Generated cache IDs include the source user's subject. Use the
+                # destination subject so later translation retries find this row.
+                doc["_id"] = hashlib.sha256(
+                    (owner + "\0" + doc["locale"] + "\0" + doc["source"]).encode()
+                ).hexdigest()
             rows.append(doc)
         prepared[name] = rows
     active = bundle.get("active_plan_id")
@@ -283,4 +297,6 @@ def delete():
     db.users.update_one({"_id": user["_id"]}, {"$unset": {"account.cleanup_pending": ""}})
     session.clear()
     flash("Your EVOLVE account and training data have been deleted.", "success")
-    return redirect(url_for("main.home"))
+    response = redirect(url_for("main.home"))
+    response.headers["Clear-Site-Data"] = '"storage"'
+    return response

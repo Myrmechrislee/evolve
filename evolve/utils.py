@@ -66,7 +66,7 @@ def login_required(view):
             if request.path.startswith("/api/"):
                 return jsonify(error=tr("Please sign in.")), 401
             return redirect(url_for("auth.login"))
-        if not g.user.get("profile") and request.endpoint != "main.profile":
+        if not g.user.get("profile") and request.endpoint not in {"main.profile", "main.offline_session"}:
             if request.path.startswith("/api/"):
                 return jsonify(error=tr("Complete your training profile first.")), 403
             flash("Tell us a little about yourself to get started.", "info")

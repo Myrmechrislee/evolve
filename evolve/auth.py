@@ -1,7 +1,7 @@
 from urllib.parse import urlencode
 
 from authlib.integrations.base_client.errors import MismatchingStateError, OAuthError
-from flask import Blueprint, abort, current_app, flash, g, redirect, request, session, url_for
+from flask import Blueprint, abort, current_app, flash, g, jsonify, redirect, request, session, url_for
 from requests.exceptions import RequestException, SSLError
 
 from .db import get_db
@@ -146,8 +146,12 @@ def callback():
 def logout():
     session.clear()
     if not current_app.config["AUTH0_DOMAIN"]:
-        return redirect(url_for("main.home"))
-    query = urlencode(
-        {"returnTo": current_app.config["APP_BASE_URL"], "client_id": current_app.config["AUTH0_CLIENT_ID"]}
-    )
-    return redirect(f"https://{current_app.config['AUTH0_DOMAIN']}/v2/logout?{query}")
+        destination = url_for("main.home")
+    else:
+        query = urlencode(
+            {"returnTo": current_app.config["APP_BASE_URL"], "client_id": current_app.config["AUTH0_CLIENT_ID"]}
+        )
+        destination = f"https://{current_app.config['AUTH0_DOMAIN']}/v2/logout?{query}"
+    response = jsonify(redirect_url=destination) if request.accept_mimetypes.best == "application/json" else redirect(destination)
+    response.headers["Clear-Site-Data"] = '"storage"'
+    return response
